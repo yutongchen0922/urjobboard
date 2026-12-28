@@ -6,8 +6,7 @@ export const dynamic = "force-dynamic";
 export default function LoginPage() {
   return (
     <main className="mx-auto grid min-h-[70dvh] max-w-[440px] content-center px-5">
-      <span className="orb mb-8 h-20 w-20" data-tone="strong" aria-hidden />
-      <h1 className="display text-[40px]">Welcome back</h1>
+      <h1 className="display text-[24px]">Sign in</h1>
       {authEnabled() ? (
         <LoginForm />
       ) : (

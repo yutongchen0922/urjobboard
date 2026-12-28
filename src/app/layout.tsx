@@ -5,9 +5,8 @@ import { logout } from "./actions";
 import { authEnabled } from "@/lib/auth";
 import "./globals.css";
 
-// Inter and Inter Tight (SIL Open Font License), bundled so the app needs no font CDN.
+// Inter (SIL Open Font License), bundled so the app needs no font CDN.
 const inter = localFont({ src: "./fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
-const display = localFont({ src: "./fonts/inter-tight-latin-wght-normal.woff2", weight: "100 900", variable: "--font-display-face", display: "swap" });
 
 export const dynamic = "force-dynamic";
 
@@ -19,22 +18,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${display.variable}`}>
+    <html lang="en" className={inter.variable}>
       <body className="min-h-dvh">
-        <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 sm:px-8">
-            <Link href="/" className="flex items-center gap-2 text-[17px] font-medium tracking-tight">
-              <span className="orb h-5 w-5" data-tone="strong" aria-hidden />
+        <header className="sticky top-0 z-30 border-b border-hair bg-canvas">
+          <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-2 px-4 sm:gap-6 sm:px-8">
+            <Link href="/" className="flex items-center gap-2 text-[16px] font-semibold">
               Fitboard
             </Link>
-            <nav className="flex items-center gap-1 text-[14px]">
-              <Link href="/" className="btn btn-ghost btn-sm">Board</Link>
-              <Link href="/sources" className="btn btn-ghost btn-sm">Sources</Link>
-              <Link href="/profile" className="btn btn-ghost btn-sm">Profile</Link>
+            <nav className="flex items-center text-[14px] sm:gap-1">
+              <Link href="/" className="btn btn-ghost btn-sm max-sm:px-2">Board</Link>
+              <Link href="/sources" className="btn btn-ghost btn-sm max-sm:px-2">Sources</Link>
+              <Link href="/profile" className="btn btn-ghost btn-sm max-sm:px-2">Profile</Link>
             </nav>
             {authEnabled() && (
               <form action={logout} className="ml-auto">
-                <button className="btn btn-ghost btn-sm">Sign out</button>
+                <button className="btn btn-ghost btn-sm max-sm:px-2">Sign out</button>
               </form>
             )}
           </div>

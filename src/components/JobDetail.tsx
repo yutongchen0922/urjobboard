@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Stage } from "@/db/schema";
 import { payText, type Fit } from "@/lib/score";
 import { draft, removeJob, rescore, saveNotes, setStage } from "@/app/actions";
-import { Orb } from "./Orb";
+import { Score } from "./Score";
 import { STAGE_LABELS, type BoardJob } from "./shared";
 
 const safe = (u: string) => (/^https:\/\//i.test(u) ? u : "");
@@ -52,15 +52,15 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
   };
 
   return (
-    <article className="card p-6 sm:p-8">
+    <article className="card p-5 sm:p-6">
       <button className="btn btn-ghost btn-sm -ml-3 mb-2 lg:hidden" onClick={onBack}>← All roles</button>
       <p className="text-[13.5px] text-mute">{job.company}{job.via ? ` · via ${job.via}` : ""}</p>
-      <h2 className="display mt-1 text-[30px] sm:text-[36px]">{job.title}</h2>
+      <h2 className="display mt-1 text-[22px]">{job.title}</h2>
 
-      <div className="mt-6 flex flex-wrap items-center gap-5">
-        <Orb score={fit.score} tone={fit.tone} size={112} />
+      <div className="mt-4 flex items-start gap-4">
+        <Score score={fit.score} tone={fit.tone} />
         <div className="grid gap-1">
-          <span className="text-[18px] font-medium">{fit.verdict}</span>
+          <span className="text-[16px] font-medium leading-8">{fit.verdict}</span>
           <span className="text-[14px] text-mute">{[job.location, payText(job)].filter(Boolean).join(" · ")}</span>
           {url && <a href={url} target="_blank" rel="noopener noreferrer" className="text-[14px] font-medium underline underline-offset-4">Open the posting ↗</a>}
         </div>
@@ -73,7 +73,7 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
       </div>
 
       {job.stage === "applying" && (
-        <div className="mt-5 rounded-[20px] bg-panel p-5">
+        <div className="mt-5 rounded-[8px] bg-panel p-5">
           <p className="font-medium">You press submit, not Fitboard.</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-[14px] text-mute">
             <li>Open the posting and paste in your drafts below.</li>
@@ -86,7 +86,7 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
       {job.appliedAt && <p className="mt-3 text-[13px] text-mute">Applied {job.appliedAt}</p>}
       {msg && <p role="status" className={`mt-4 text-[14px] ${msg.bad ? "text-bad" : "text-mute"}`}>{msg.text}</p>}
 
-      <Section title="Fit breakdown" meta={`Rules ${fit.rule} · Claude ${fit.ai ?? "not yet"}${fit.dealbreaker ? " · capped at 35 by a dealbreaker" : ""}`}>
+      <Section title="Fit breakdown" meta={`${fit.score} of 100${fit.dealbreaker ? " · capped at 35 by a dealbreaker" : ""}`}>
         <ul className="divide-y divide-hair">
           {fit.checks.map((c) => (
             <li key={c.key} className="grid grid-cols-[10px_72px_minmax(0,1fr)_56px] items-center gap-3 py-2.5 text-[14px]">
@@ -99,7 +99,7 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
         </ul>
       </Section>
 
-      <Section title="Claude's read" meta={a ? (a.basis === "resume" ? `From your resume · ${a.at}` : `From your preferences only · ${a.at}`) : undefined}>
+      <Section title="Claude's read (optional)" meta={a ? (a.basis === "resume" ? `From your resume · ${a.at}` : `From your preferences only · ${a.at}`) : undefined}>
         {a ? (
           <div className="grid gap-4 text-[14.5px]">
             <p className="text-[16px]">{a.summary}</p>
@@ -110,9 +110,9 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
             {a.basis !== "resume" && !hasResume && <p className="text-[13px] text-mute">Add your resume in Profile for a sharper read.</p>}
           </div>
         ) : (
-          <p className="text-mute">Not read by Claude yet.</p>
+          <p className="text-mute">{aiReady ? "A written second opinion. It never changes the score." : "Add ANTHROPIC_API_KEY to turn this on. Scoring works without it."}</p>
         )}
-        <button className="btn btn-light btn-sm mt-4" disabled={busy || !aiReady} onClick={() => act("Claude is reading this role…", () => rescore([job.id]), "Updated Claude's read.")}>{a ? "Re-score" : "Score"} with Claude</button>
+        <button className="btn btn-light btn-sm mt-4" disabled={busy || !aiReady} onClick={() => act("Claude is reading this role…", () => rescore([job.id]), "Updated Claude's read.")}>{a ? "Read again" : "Ask Claude to read this"}</button>
       </Section>
 
       <Section title="Application drafts" meta={d ? d.at : undefined}>
@@ -123,7 +123,7 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
               if (!v || (Array.isArray(v) && !v.length)) return null;
               const text = Array.isArray(v) ? v.map((x) => `• ${x}`).join("\n") : v;
               return (
-                <div key={k} className="rounded-[16px] bg-panel p-4">
+                <div key={k} className="rounded-[8px] bg-panel p-4">
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span className="text-[13px] font-medium">{label}</span>
                     <button className="btn btn-light btn-sm h-7" onClick={() => copy(k, text)}>{copied === k ? "Copied" : "Copy"}</button>

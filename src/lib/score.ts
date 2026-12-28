@@ -2,9 +2,8 @@
  * Transparent fit scoring. Pure functions, used on the server (sync, filtering)
  * and in the browser (so scores update the instant the profile changes).
  *
- * The final score blends six rule checks with Claude's read:
- *   fit = 45% rules + 55% Claude   (rules only until Claude has scored it)
- * and any dealbreaker caps it at 35.
+ * The score is generic: six rule checks add up to 100, with no AI involved.
+ * Any dealbreaker caps it at 35. Claude's read is optional and never changes it.
  */
 
 export type ScoreProfile = {
@@ -27,7 +26,6 @@ export type ScoreJob = {
   sponsorship: boolean | null;
   posted: string | null;
   closedAt?: string | null;
-  ai?: { score: number } | null;
 };
 
 export type CheckState = "pass" | "warn" | "fail" | "none";
@@ -44,7 +42,7 @@ export type Check = {
 
 export type Verdict = "Strong fit" | "Worth a look" | "Weak fit" | "Dealbreaker";
 export type Tone = "strong" | "ok" | "weak" | "deal";
-export type Fit = { checks: Check[]; rule: number; ai: number | null; score: number; verdict: Verdict; tone: Tone; dealbreaker: boolean };
+export type Fit = { checks: Check[]; score: number; verdict: Verdict; tone: Tone; dealbreaker: boolean };
 
 export const normalize = (s: string) =>
   String(s || "")
@@ -169,14 +167,12 @@ export function checks(j: ScoreJob, p: ScoreProfile, now = new Date()): Check[] 
 export function fit(j: ScoreJob, p: ScoreProfile, now = new Date()): Fit {
   const c = checks(j, p, now);
   const max = c.reduce((a, x) => a + x.max, 0);
-  const rule = Math.round((c.reduce((a, x) => a + x.points, 0) / max) * 100);
-  const ai = j.ai && Number.isFinite(+j.ai.score) ? Math.round(+j.ai.score) : null;
   const dealbreaker = c.some((x) => x.dealbreaker);
-  let score = ai == null ? rule : Math.round(rule * 0.45 + ai * 0.55);
+  let score = Math.round((c.reduce((a, x) => a + x.points, 0) / max) * 100);
   if (dealbreaker) score = Math.min(score, 35);
-  const verdict: Verdict = dealbreaker ? "Dealbreaker" : score >= 75 ? "Strong fit" : score >= 58 ? "Worth a look" : "Weak fit";
-  const tone: Tone = dealbreaker ? "deal" : score >= 75 ? "strong" : score >= 58 ? "ok" : "weak";
-  return { checks: c, rule, ai, score, verdict, tone, dealbreaker };
+  const verdict: Verdict = dealbreaker ? "Dealbreaker" : score >= 80 ? "Strong fit" : score >= 60 ? "Worth a look" : "Weak fit";
+  const tone: Tone = dealbreaker ? "deal" : score >= 80 ? "strong" : score >= 60 ? "ok" : "weak";
+  return { checks: c, score, verdict, tone, dealbreaker };
 }
 
 export const dedupeKey = (j: { company: string; title: string }) => `${normalize(j.company)}|${normalize(j.title)}`;

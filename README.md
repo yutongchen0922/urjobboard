@@ -2,32 +2,32 @@
 
 **Design roles from the job boards you follow, ranked by how well they fit you.**
 
-Job hunting means drowning in tabs. Fitboard checks the boards of companies you care about every day, keeps the design roles, and ranks them with a score you can actually read: six transparent checks plus a written read from Claude. You stay in control of every application. Fitboard never submits anything for you.
+Job hunting means drowning in tabs. Fitboard checks the boards of companies you care about every day, keeps the design roles, and ranks them with a score you can actually read: six plain checks that add up to 100, no AI needed. You stay in control of every application. Fitboard never submits anything for you.
 
 ![Fitboard board view](docs/screenshot.png)
 
 ## What it does
 
 - **Pulls live roles daily** from Greenhouse, Ashby, Lever, SmartRecruiters and Workable boards, plus Hacker News "Who is hiring". Add a company by its board token, or paste any job link.
-- **Scores every role, and shows its work.** Role, level, location, pay, visa and freshness checks each show pass, warn or fail and their points. Claude adds a read: what's in your favor, the gaps, red flags, and the angle to lead with.
+- **Scores every role, and shows its work.** Role, level, location, pay, visa and freshness checks each show pass, warn or fail and their points.
 - **Catches bad fits early.** A dealbreaker (wrong city, pay below your floor, no sponsorship when you need it) caps the score at 35. Stale posts are flagged, and roles that vanish from their board are marked as taken down.
-- **Drafts your answers.** "Why this company", "why this role", a cover note and resume tweaks, written only from what's in your resume, with placeholders where you need to add a real example.
+- **Optional: Claude reads and drafts.** Add an Anthropic API key to get a written second opinion on a role (it never changes the score) and draft answers: "Why this company", "why this role", a cover note and resume tweaks, written only from what's in your resume, with placeholders where you need to add a real example.
 - **Tracks your pipeline:** Inbox → Shortlist → Applying → Applied → Interviewing → Passed. In Applying, you open the posting, paste your drafts, and press Submit yourself.
 
 ## Deploy your own (about 5 minutes)
 
-You'll need a [Vercel](https://vercel.com) account and an [Anthropic API key](https://console.anthropic.com).
+You'll need a [Vercel](https://vercel.com) account. An [Anthropic API key](https://console.anthropic.com) is optional. Everyone who deploys uses their own accounts, database and key.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fyutongchen0922%2Furjobboard&env=ANTHROPIC_API_KEY,APP_PASSWORD,AUTH_SECRET,CRON_SECRET&envDescription=See%20.env.example%20for%20what%20each%20one%20does&project-name=fitboard)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fyutongchen0922%2Furjobboard&env=APP_PASSWORD,AUTH_SECRET,CRON_SECRET&envDescription=See%20.env.example%20for%20what%20each%20one%20does&project-name=fitboard)
 
-1. Click **Deploy with Vercel** and fill in the four variables:
-   - `ANTHROPIC_API_KEY`: your key
+1. Click **Deploy with Vercel** and fill in the three variables:
    - `APP_PASSWORD`: the password you'll use to open your board
    - `AUTH_SECRET` and `CRON_SECRET`: any long random strings (`openssl rand -hex 32`)
 2. In the new project, open **Storage → Create Database → Neon (Postgres)** and connect it. That sets `DATABASE_URL`.
 3. **Redeploy** (Deployments → ⋯ → Redeploy). Each build runs the database migrations first.
 4. Open your site, sign in, go to **Sources → Add the starter list**, then **Sync now**.
-5. Fill in **Profile** (years, salary floor, resume) and press **Save and re-score all**.
+5. Fill in **Profile** (years, salary floor, locations) and press **Save**.
+6. Optional: add `ANTHROPIC_API_KEY` under Settings → Environment Variables and redeploy to turn on Claude.
 
 After that, Vercel Cron syncs every day at 14:17 UTC (see `vercel.json`).
 
@@ -36,7 +36,7 @@ After that, Vercel Cron syncs every day at 14:17 UTC (see `vercel.json`).
 ```bash
 git clone https://github.com/yutongchen0922/urjobboard fitboard && cd fitboard
 npm install
-cp .env.example .env.local      # fill in DATABASE_URL, ANTHROPIC_API_KEY, APP_PASSWORD, AUTH_SECRET
+cp .env.example .env.local      # fill in DATABASE_URL; the rest is optional locally
 npm run db:migrate
 npm run dev                     # http://localhost:3000
 ```
@@ -59,7 +59,7 @@ On **Sources**, pick the board type and enter the token from any of that company
 | Workable | `apply.workable.com/huggingface/j/…` | `huggingface` |
 
 Or paste a job link in **Add a job** and tick "Also follow this company's board".
-Workday, careers pages and anything else work through **Add a job**: Claude reads the page, or the text you paste.
+Workday, careers pages and anything else work through **Add a job**: with an API key set, Claude reads the page or the text you paste.
 
 ## How scoring works
 
@@ -74,11 +74,11 @@ Workday, careers pages and anything else work through **Add a job**: Claude read
 | Visa | 10 | Only matters if you need sponsorship (no sponsorship is a dealbreaker) |
 | Fresh | 10 | Days since posted; taken-down roles score 0 |
 
-`fit = 45% rules + 55% Claude` once Claude has read the role (rules alone before that), capped at 35 if any dealbreaker applies.
+The score is the sum of the six checks, capped at 35 if any dealbreaker applies. 80 and up is a strong fit, 60 to 79 is worth a look.
 
 ## Costs
 
-Syncing is free. Claude scores up to `MAX_AI_SCORES_PER_SYNC` new roles a day (default 25, batched 8 per request), plus whatever you score or draft by hand. What that costs depends on your model and how many roles you score, so check your usage in the Anthropic Console after the first few syncs. Set `ANTHROPIC_MODEL` to change the model.
+Syncing and scoring use no paid API. Claude runs only when you ask for a read or a draft, on your own key. To have it read new roles after each sync, set `MAX_AI_SCORES_PER_SYNC` above 0. Set `ANTHROPIC_MODEL` to change the model.
 
 ## Stack
 
@@ -93,4 +93,4 @@ Next.js 16 (App Router, server actions) · Postgres with Drizzle ORM · Anthropi
 
 ## License
 
-MIT. Inter and Inter Tight are bundled under the SIL Open Font License.
+MIT. Inter is bundled under the SIL Open Font License.

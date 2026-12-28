@@ -172,14 +172,6 @@ export async function addJob(input: { url?: string; text?: string; watch?: boole
       } else row.sourceId = exists[0].id;
     }
     await db.insert(schema.jobs).values(row).onConflictDoNothing();
-    if (aiConfigured()) {
-      const [saved] = await db.select().from(schema.jobs).where(eq(schema.jobs.id, row.id));
-      if (saved && !saved.ai) {
-        const reads = await scoreJobs([saved], await getProfile());
-        const ai = reads.get(saved.id);
-        if (ai) await db.update(schema.jobs).set({ ai }).where(eq(schema.jobs.id, saved.id));
-      }
-    }
     revalidatePath("/");
     return { ok: true, data: row.id };
   } catch (e) {

@@ -6,7 +6,7 @@ import { rescore, saveProfile } from "@/app/actions";
 
 type P = { roles: string; preferredLocations: string; okLocations: string; years: number | null; minPay: number | null; needsVisa: boolean; workStyle: string; portfolio: string; resume: string };
 
-export function ProfileForm({ initial }: { initial: P }) {
+export function ProfileForm({ initial, aiReady }: { initial: P; aiReady: boolean }) {
   const router = useRouter();
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -19,8 +19,8 @@ export function ProfileForm({ initial }: { initial: P }) {
       if (andRescore) {
         setMsg({ text: "Saved. Claude is re-reading your roles…" });
         const s = await rescore("all");
-        setMsg(s.ok ? { text: `Saved. Claude re-scored ${s.data} roles.` } : { text: `Saved, but re-scoring failed: ${s.error}`, bad: true });
-      } else setMsg({ text: "Saved. Rule checks are updated." });
+        setMsg(s.ok ? { text: `Saved. Claude re-read ${s.data} roles.` } : { text: `Saved, but the Claude reads failed: ${s.error}`, bad: true });
+      } else setMsg({ text: "Saved. Scores are updated." });
       router.refresh();
     });
 
@@ -51,8 +51,8 @@ export function ProfileForm({ initial }: { initial: P }) {
       </Field>
       {msg && <p role="status" className={`text-[14px] ${msg.bad ? "text-bad" : "text-mute"}`}>{msg.text}</p>}
       <div className="flex flex-wrap gap-2">
-        <button className="btn btn-light" disabled={busy}>Save</button>
-        <button type="button" className="btn btn-dark" disabled={busy} onClick={(e) => submit(e.currentTarget.form!, true)}>Save and re-score all</button>
+        <button className="btn btn-dark" disabled={busy}>Save</button>
+        {aiReady && <button type="button" className="btn btn-light" disabled={busy} onClick={(e) => submit(e.currentTarget.form!, true)}>Save and refresh Claude reads</button>}
       </div>
     </form>
   );

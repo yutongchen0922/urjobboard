@@ -1,6 +1,6 @@
 # Fitboard: notes for Claude Code
 
-Open-source, self-hosted job board for designers: pulls postings from company ATS boards daily, ranks them with transparent rule checks plus a Claude read, drafts application answers. The human always submits.
+Open-source, self-hosted job board for designers: pulls postings from company ATS boards daily, ranks them with generic rule checks (no AI). Claude reads and drafts are optional extras. The human always submits.
 
 ## Commands
 
@@ -25,10 +25,12 @@ Open-source, self-hosted job board for designers: pulls postings from company AT
 
 ## Design language
 
-Warm off-white canvas (`#fdfcfc`), black ink, light display type (Inter Tight 300, tight tracking), Inter body, pill buttons (`.btn-dark`, `.btn-light`), soft-grey segmented controls (`.seg`), white cards with hairline ring shadows, and grainy gradient **orbs** that carry the fit score (`.orb[data-tone]`: strong = warm orange, ok = lilac, weak = stone, deal = grey). Tokens live in `src/app/globals.css` under `@theme`. Colour appears only in the orbs; everything else is monochrome.
+Plain and neutral, on purpose: the owner asked for no decorative styling. White page, grey borders, Inter only, 24px semibold page titles, 6-8px radii, no gradients, orbs or shadows. The score is a small tinted number (`.score[data-tone]`). Colour only signals state. Tokens are in `src/app/globals.css` under `@theme`.
 
 ## Rules
 
+- The fit score comes only from `score.ts`. Claude's read must never change it, and Claude runs only when asked.
+- The app must be fully usable without `ANTHROPIC_API_KEY`.
 - Never auto-submit applications or add anything that does so without an explicit human click.
 - Claude prompts must never invent candidate experience; drafts use placeholders instead.
 - Values from feeds and Claude are untrusted text. Render them as text, and only link `https://` URLs.

@@ -51,7 +51,7 @@ export function Sources({ sources, kinds }: { sources: Row[]; kinds: { kind: Fee
       </div>
 
       <ul className="mt-6 grid gap-2">
-        {sources.length === 0 && <li className="rounded-[20px] bg-panel px-6 py-12 text-center text-mute">No boards yet. Add one above, or start with the starter list of design-forward companies.</li>}
+        {sources.length === 0 && <li className="rounded-[8px] bg-panel px-6 py-12 text-center text-mute">No boards yet. Add one above, or start with the starter list of design-forward companies.</li>}
         {sources.map((s) => (
           <li key={s.id} className="card grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
             <div className="min-w-0">

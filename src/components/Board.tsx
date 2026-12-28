@@ -7,7 +7,7 @@ import type { Stage } from "@/db/schema";
 import { dedupeKey, fit, payText } from "@/lib/score";
 import { STAGE_LABELS, type BoardJob, type BoardProfile } from "./shared";
 import { scoreNew, syncNow } from "@/app/actions";
-import { Orb } from "./Orb";
+import { Score } from "./Score";
 import { JobDetail } from "./JobDetail";
 import { AddJob } from "./AddJob";
 
@@ -65,36 +65,36 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
 
   return (
     <main className="mx-auto max-w-[1240px] px-5 pb-24 sm:px-8">
-      <section className="grid gap-6 pb-8 pt-10 md:grid-cols-[1.1fr_1fr] md:items-end md:pt-16">
+      <section className="grid gap-4 pb-6 pt-8 md:grid-cols-2 md:items-end">
         <div>
-          <h1 className="display text-[40px] sm:text-[52px]">Design roles,<br />ranked by fit</h1>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <h1 className="display text-[24px]">Design roles, ranked by fit</h1>
+          <div className="mt-4 flex flex-wrap gap-2">
             <button className="btn btn-dark" onClick={() => setAdding(true)}>Add a job</button>
             <button
               className="btn btn-light"
               disabled={busy || !sourceCount}
               onClick={() => run("Checking your boards for new roles…", syncNow, (d) => {
                 const r = d as { added: number; scored: number; errors: string[] };
-                return `${r.added} new ${r.added === 1 ? "role" : "roles"} · ${r.scored} scored by Claude${r.errors.length ? ` · ${r.errors.length} ${r.errors.length === 1 ? "board" : "boards"} failed` : ""}`;
+                return `${r.added} new ${r.added === 1 ? "role" : "roles"}${r.errors.length ? ` · ${r.errors.length} ${r.errors.length === 1 ? "board" : "boards"} failed` : ""}`;
               })}
             >
               {busy ? "Working…" : "Sync now"}
             </button>
             {aiReady && unscored > 0 && (
-              <button className="btn btn-light" disabled={busy} onClick={() => run(`Claude is reading ${unscored} roles…`, scoreNew, (n) => `Claude scored ${n} roles.`)}>
-                Score {unscored} new
+              <button className="btn btn-light" disabled={busy} onClick={() => run(`Claude is reading ${unscored} roles…`, scoreNew, (n) => `Claude read ${n} roles.`)}>
+                Ask Claude to read {unscored}
               </button>
             )}
           </div>
         </div>
-        <div className="text-[17px] leading-relaxed text-mute md:pb-2">
+        <div className="text-[15px] text-mute">
           <p>
             <span className="text-ink">{jobs.length}</span> roles from {sourceCount} {sourceCount === 1 ? "board" : "boards"} · <span className="text-ink">{strong}</span> strong fits waiting · <span className="text-ink">{counts.applied + counts.interview}</span> applied.
           </p>
           <p className="mt-1 text-[14px]">
             {lastSync ? `Last synced ${new Date(lastSync).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Syncs daily.` : sourceCount ? "Not synced yet." : <>No boards yet. <Link className="underline" href="/sources">Add the starter list</Link>.</>}
-            {!profile.hasResume && <> <Link className="underline" href="/profile">Add your resume</Link> for sharper reads.</>}
-            {!aiReady && <> Add ANTHROPIC_API_KEY to turn on Claude.</>}
+            {profile.years == null && <> <Link className="underline" href="/profile">Add your years and salary floor</Link> for a sharper score.</>}
+            
           </p>
         </div>
       </section>
@@ -129,7 +129,7 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
         <ol className="grid content-start gap-2" aria-label="Roles">
           {rows.length === 0 && (
-            <li className="rounded-[20px] bg-panel px-6 py-12 text-center text-mute">
+            <li className="rounded-[8px] bg-panel px-6 py-12 text-center text-mute">
               {jobs.length ? (q || hideWeak ? "Nothing matches these filters." : "Nothing in this stage yet.") : "Your board is empty. Add boards on the Sources page, then Sync now."}
             </li>
           )}
@@ -140,16 +140,16 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
               <li key={j.id}>
                 <button
                   onClick={() => setSel(j.id)}
-                  className={`grid w-full grid-cols-[52px_minmax(0,1fr)_auto] items-start gap-x-4 rounded-[20px] p-4 text-left transition ${sel === j.id ? "card shadow-[var(--shadow-lift)]" : "hover:bg-panel"}`}
+                  className={`grid w-full grid-cols-[44px_minmax(0,1fr)_auto] items-start gap-x-4 rounded-[8px] p-4 text-left transition ${sel === j.id ? "shadow-[var(--shadow-lift)]" : "hover:bg-panel"}`}
                 >
-                  <Orb score={f.score} tone={f.tone} />
+                  <Score score={f.score} tone={f.tone} />
                   <span className="grid gap-0.5">
                     <span className="text-[15.5px] font-medium leading-snug">{j.title}</span>
                     <span className="text-[13.5px] text-mute">{j.company} · {j.location || "Location not stated"}</span>
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
                       {flags.map((c) => <span key={c.key} className={`chip ${c.state === "fail" ? "chip-bad" : ""}`}>{c.short ?? c.label}</span>)}
                       {(dupes.get(dedupeKey(j)) ?? 0) > 1 && <span className="chip">Possible duplicate</span>}
-                      {!j.ai && <span className="chip">Not read by Claude yet</span>}
+                      
                     </span>
                   </span>
                   <span className="pt-0.5 text-[13.5px] font-medium tabular-nums">{payText(j)}</span>
@@ -164,8 +164,7 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
             {selected ? (
               <JobDetail key={selected.id} job={selected} fit={fits.get(selected.id)!} aiReady={aiReady} hasResume={profile.hasResume} onBack={() => setSel(null)} onPatch={(p) => patch(selected.id, p)} onRemoved={() => { setJobs((all) => all.filter((x) => x.id !== selected.id)); setSel(null); }} />
             ) : (
-              <div className="grid place-items-center rounded-[20px] bg-panel px-8 py-20 text-center text-mute">
-                <span className="orb mb-5 h-24 w-24" data-tone="ok" aria-hidden />
+              <div className="grid place-items-center rounded-[8px] bg-panel px-8 py-20 text-center text-mute">
                 Pick a role to see exactly why it scored the way it did.
               </div>
             )}

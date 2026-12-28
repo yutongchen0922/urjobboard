@@ -102,10 +102,10 @@ export async function syncAll() {
     const batch = await Promise.all(all.slice(i, i + 4).map(async (s) => ({ source: s.label, ...(await syncSource(s, p)) })));
     results.push(...batch);
   }
-  const cap = Number(process.env.MAX_AI_SCORES_PER_SYNC ?? 25);
+  const cap = Number(process.env.MAX_AI_SCORES_PER_SYNC || 0);
   let scored = 0;
   try {
-    scored = await scorePending(Number.isFinite(cap) ? cap : 25, p);
+    scored = await scorePending(Number.isFinite(cap) ? cap : 0, p);
   } catch (e) {
     results.push({ source: "Claude scoring", found: 0, added: 0, error: e instanceof Error ? e.message : String(e) });
   }
