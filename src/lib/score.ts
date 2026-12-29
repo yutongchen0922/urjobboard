@@ -6,6 +6,8 @@
  * Any dealbreaker caps it at 35. Claude's read is optional and never changes it.
  */
 
+import { homeRegions, isRemote, regionNames, remoteRegions } from "./places";
+
 export type ScoreProfile = {
   roles: string;
   preferredLocations: string;
@@ -64,27 +66,56 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function placePattern(place: string): RegExp {
   const p = place.toLowerCase();
-  if (/remote/.test(p)) return /remote|anywhere|distributed/i;
   if (/san francisco|bay area|\bsf\b/.test(p)) return BAY_AREA;
   if (/new york|nyc/.test(p)) return NYC;
-  return new RegExp(escapeRe(place), "i");
+  // Whole words only, so "US" doesn't match "Austin".
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(place)}(?![\\p{L}\\p{N}])`, "iu");
 }
 
-const inList = (location: string, list: string) => splitList(list).some((p) => placePattern(p).test(location));
+/** Whether a location is on one of the person's lists. A remote job only counts where they can work from. */
+function inList(location: string, list: string, p: ScoreProfile): boolean {
+  const everywhere = [...splitList(p.preferredLocations), ...splitList(p.okLocations)];
+  return splitList(list).some((place) => {
+    if (!isRemote(place)) return placePattern(place).test(location);
+    if (!isRemote(location)) return false;
+    const theirs = remoteRegions(location), mine = homeRegions(place, everywhere);
+    return !theirs || !mine || theirs.some((r) => mine.includes(r));
+  });
+}
 
-/** True when a title is one of the person's target titles. Used by sync to decide what to keep. */
+/** Design work that isn't product, brand or interface design: chips, buildings, objects, pay plans, courses. */
+const OTHER_DISCIPLINE =
+  /\b(?:chip|silicon|asic|fpga|vlsi|rtl|pcb|ic|rf|analog|circuit|hardware|mechanical|electrical|structural|civil|physical|industrial|manufacturing|interior|landscape|lighting|kitchen|fashion|apparel|garment|textile|footwear|jewelry|floral|instructional|curriculum|(?<!machine )learning|incentive|compensation|benefits|organization|organizational|org)(?: (?!product|ux|ui|visual|brand|web|interaction|content)\w+)? design(?:ers?)?\b|\bdesign (?:verification|quality|release)\b/;
+const otherDiscipline = (s: string) => OTHER_DISCIPLINE.test(normalize(s));
+
+/** Seniority can sit anywhere in a title, so it isn't part of the phrase that has to match. */
+const RANK = /^(?:lead|staff|principal|founding|junior|head)$/;
+const wordRe = (w: string) => (w === "design" ? "design(?:ers?)?" : `${w}s?`);
+
+/**
+ * True when a title is one of the person's target titles. Used by sync to decide what to keep.
+ * The words have to appear together and in order: "Product Brand Designer" and "Designer, Product" are
+ * product designers, "Engineer, Design Quality Assurance" is not a design engineer.
+ */
 export function titleMatches(title: string, roles: string): boolean {
-  const t = normalize(title);
+  const unranked = (s: string) => normalize(s).split(" ").filter((w) => w !== "senior" && !RANK.test(w)).join(" ");
+  const parts = title.split(/,|\(|\s[-–—]\s/).map(unranked).filter(Boolean);
+  const readings = parts.length > 1 ? [...parts, `${parts[1]} ${parts[0]}`] : parts;
+  const whole = normalize(title);
   return splitList(roles).some((r) => {
+    if (otherDiscipline(title) && !otherDiscipline(r)) return false;
     const words = normalize(r).split(" ").filter((w) => w && w !== "senior");
-    return words.length > 0 && words.every((w) => t.includes(w));
+    const phrase = words.filter((w) => !RANK.test(w));
+    if (!phrase.length) return false;
+    const re = new RegExp(`\\b${phrase.map(wordRe).join("(?: (?:and|ux|ui|visual|brand|web|interaction|graphic|motion))*(?: \\w+)? ")}\\b`);
+    return words.filter((w) => RANK.test(w)).every((w) => new RegExp(`\\b${w}\\b`).test(whole)) && readings.some((t) => re.test(t));
   });
 }
 
 /** A looser net for sync: any design-practitioner title, so "Staff Product Designer" or "UI Designer" are kept too. */
 export const looksLikeDesignRole = (title: string) =>
   /\b(product|ux|ui|interaction|visual|experience|web|brand|motion|content|service)\s+design(er|ers)?\b|\bdesign\s+(engineer|technologist|lead|manager|director|systems)\b|\bdesigner\b/i.test(title) &&
-  !/\b(chip|asic|circuit|mechanical|hardware|pcb|rtl|analog|verification|interior|instructional|landscape)\b/i.test(title);
+  !otherDiscipline(title);
 
 export function daysSince(date: string | null, now = new Date()): number | null {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
@@ -107,7 +138,7 @@ export function checks(j: ScoreJob, p: ScoreProfile, now = new Date()): Check[] 
 
   // Role
   if (titleMatches(j.title, p.roles)) out.push({ key: "role", label: "Role", state: "pass", note: "Matches your target titles", points: 25, max: 25 });
-  else if (/design/.test(title)) out.push({ key: "role", label: "Role", state: "warn", note: "A design role, but not a title you listed", short: "Off-title", points: 12, max: 25 });
+  else if (/design/.test(title) && !otherDiscipline(j.title)) out.push({ key: "role", label: "Role", state: "warn", note: "A design role, but not a title you listed", short: "Off-title", points: 12, max: 25 });
   else out.push({ key: "role", label: "Role", state: "fail", note: "Not one of your target titles", short: "Wrong role", points: 0, max: 25 });
 
   // Level
@@ -124,8 +155,10 @@ export function checks(j: ScoreJob, p: ScoreProfile, now = new Date()): Check[] 
   // Location
   const wp = j.workplace ? ` · ${j.workplace}` : "";
   let place: Omit<Check, "key" | "label" | "max">;
-  if (inList(loc, p.preferredLocations)) place = { state: "pass", note: loc + wp, points: 25 };
-  else if (p.okLocations && inList(loc, p.okLocations)) place = { state: "warn", note: `${loc}${wp}. On your less-ideal list.`, short: "Less-ideal city", points: 14 };
+  if (inList(loc, p.preferredLocations, p)) place = { state: "pass", note: loc + wp, points: 25 };
+  else if (p.okLocations && inList(loc, p.okLocations, p)) place = { state: "warn", note: `${loc}${wp}. On your less-ideal list.`, short: "Less-ideal city", points: 14 };
+  else if (isRemote(loc) && remoteRegions(loc) && splitList(`${p.preferredLocations},${p.okLocations}`).some(isRemote))
+    place = { state: "fail", note: `${loc}. Remote only from ${regionNames(remoteRegions(loc)!)}.`, short: "Remote elsewhere", points: 0, dealbreaker: true };
   else place = { state: "fail", note: `${loc || "Location not stated"}${wp}. Outside your locations.`, short: "Wrong location", points: 0, dealbreaker: !!loc };
   if (place.state !== "fail" && j.workplace) {
     if (p.workStyle === "remote" && j.workplace !== "remote") place = { state: "warn", note: `${loc} · ${j.workplace}, and you want remote`, short: j.workplace === "onsite" ? "Onsite" : "Hybrid", points: Math.min(place.points, 10) };

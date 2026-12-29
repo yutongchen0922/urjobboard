@@ -69,7 +69,7 @@ Workday, careers pages and anything else work through **Add a job**: with an API
 | --- | --- | --- |
 | Role | 25 | Matches your target titles |
 | Level | 15 | Years asked vs. your years; flags staff and principal titles |
-| Location | 25 | Preferred, less-ideal, or outside your list (a dealbreaker) |
+| Location | 25 | Preferred, less-ideal, or outside your list (a dealbreaker). "Remote" only counts jobs you can do from your country: it follows your other locations, or the US if you list none. Write "Remote Canada" or "Remote worldwide" to change that |
 | Pay | 15 | Against your salary floor (below it is a dealbreaker) |
 | Visa | 10 | Only matters if you need sponsorship (no sponsorship is a dealbreaker) |
 | Fresh | 10 | Days since posted; taken-down roles score 0 |

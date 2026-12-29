@@ -15,6 +15,7 @@ Open-source, self-hosted job board for designers: pulls postings from company AT
 
 - `src/db/schema.ts`: tables `profile` (single row, id 1), `sources` (boards to follow), `jobs`.
 - `src/lib/score.ts`: the scoring engine. Pure, runs on server and client. Keep it dependency-free.
+- `src/lib/places.ts`: which countries a location names, and where a remote job can be done from. Used by `score.ts`, so also pure and dependency-free. An unlimited or unclear "Remote" counts as open, so a good role isn't hidden by a guess.
 - `src/lib/feeds/*`: one adapter per ATS, all returning `FeedJob`. Register new ones in `feeds/index.ts` and add the kind to `FEED_KINDS` in the schema.
 - `src/lib/text.ts`: HTML → text, and regex reading of years, pay and sponsorship from prose.
 - `src/lib/sync.ts`: upserts feed results. It must never overwrite the person's fields (`stage`, `notes`, `ai`, `drafts`). Marks vanished roles `closedAt`.

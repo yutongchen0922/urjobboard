@@ -30,7 +30,7 @@ export function ProfileForm({ initial, aiReady }: { initial: P; aiReady: boolean
         <input className="field" name="roles" defaultValue={initial.roles} />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Preferred locations"><input className="field" name="preferredLocations" defaultValue={initial.preferredLocations} placeholder="San Francisco Bay Area, Remote" /></Field>
+        <Field label="Preferred locations" hint="“Remote” means remote from the same country as your other locations, or the US if you list none. For another, write “Remote Canada”, or “Remote worldwide” for anywhere."><input className="field" name="preferredLocations" defaultValue={initial.preferredLocations} placeholder="San Francisco Bay Area, Remote" /></Field>
         <Field label="Less ideal but OK"><input className="field" name="okLocations" defaultValue={initial.okLocations} placeholder="New York, Seattle" /></Field>
         <Field label="Years of experience"><input className="field" name="years" type="number" min={0} max={50} inputMode="numeric" defaultValue={initial.years ?? ""} /></Field>
         <Field label="Minimum base salary (USD)"><input className="field" name="minPay" type="number" min={0} step={5000} inputMode="numeric" defaultValue={initial.minPay ?? ""} placeholder="170000" /></Field>
