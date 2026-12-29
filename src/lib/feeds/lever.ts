@@ -1,4 +1,4 @@
-import { htmlToText, factsFromText, isoDate, workplaceFrom } from "../text";
+import { htmlToText, factsFromText, exactTime, isoDate, workplaceFrom } from "../text";
 import { FeedError, getJson, type Feed, type FeedJob } from "./types";
 
 type LeverJob = {
@@ -15,6 +15,14 @@ type LeverJob = {
   salaryRange?: { min?: number; max?: number; currency?: string; interval?: string };
 };
 
+/** Lever's robots.txt asks for a second between requests, so they all wait their turn here. */
+let turn = Promise.resolve();
+function getLever<T>(f: typeof fetch, url: string): Promise<T> {
+  const mine = turn;
+  turn = mine.then(() => new Promise((done) => setTimeout(done, 1000)));
+  return mine.then(() => getJson<T>(f, url));
+}
+
 const hosts = ["https://api.lever.co", "https://api.eu.lever.co"];
 
 export const lever: Feed = {
@@ -25,7 +33,7 @@ export const lever: Feed = {
     let lastError: unknown;
     for (const host of hosts) {
       try {
-        const data = await getJson<LeverJob[]>(ctx.fetch, `${host}/v0/postings/${encodeURIComponent(token)}?mode=json`);
+        const data = await getLever<LeverJob[]>(ctx.fetch, `${host}/v0/postings/${encodeURIComponent(token)}?mode=json`);
         return data.filter((j) => ctx.wants(j.text)).map((j) => toJob(j, label));
       } catch (e) {
         lastError = e;
@@ -50,6 +58,7 @@ export function toJob(j: LeverJob, label: string): FeedJob {
     url: j.hostedUrl,
     applyUrl: j.applyUrl || j.hostedUrl,
     posted: isoDate(j.createdAt),
+    postedAt: exactTime(j.createdAt),
     yearsMin: facts.yearsMin,
     sponsorship: facts.sponsorship,
     salaryMin: yearly ? (j.salaryRange?.min ?? null) : facts.salaryMin,
@@ -62,7 +71,7 @@ export function toJob(j: LeverJob, label: string): FeedJob {
 export async function leverOne(f: typeof fetch, token: string, id: string, label = token) {
   for (const host of hosts) {
     try {
-      return toJob(await getJson<LeverJob>(f, `${host}/v0/postings/${encodeURIComponent(token)}/${encodeURIComponent(id)}`), label);
+      return toJob(await getLever<LeverJob>(f, `${host}/v0/postings/${encodeURIComponent(token)}/${encodeURIComponent(id)}`), label);
     } catch (e) {
       if (!(e instanceof FeedError)) throw e;
     }

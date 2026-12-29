@@ -60,7 +60,7 @@ export function ProfileForm({ initial, aiReady }: { initial: P; aiReady: boolean
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="grid gap-1.5">
+    <label className="grid content-start gap-1.5">
       <span className="label">{label}</span>
       {children}
       {hint && <span className="text-[12.5px] text-faint">{hint}</span>}

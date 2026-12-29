@@ -2,16 +2,18 @@
 
 **Design roles from the job boards you follow, ranked by how well they fit you.**
 
-Job hunting means drowning in tabs. Fitboard checks the boards of companies you care about every day, keeps the design roles, and ranks them with a score you can actually read: six plain checks that add up to 100, no AI needed. You stay in control of every application. Fitboard never submits anything for you.
+Job hunting means drowning in tabs. Fitboard checks job boards covering hundreds of companies every day, keeps the design roles, and ranks them with a score you can actually read: six plain checks that add up to 100, no AI needed. You stay in control of every application. Fitboard never submits anything for you.
 
 ![Fitboard board view](docs/screenshot.png)
 
 ## What it does
 
-- **Pulls live roles daily** from Greenhouse, Ashby, Lever, SmartRecruiters and Workable boards, plus Hacker News "Who is hiring". Add a company by its board token, or paste any job link.
+- **Pulls live roles daily** from boards that cover many companies: Greenhouse, Ashby and Lever (650+ companies between them), SmartRecruiters, Workable, Rippling, Gem, Amazon, a16z's portfolio, a16z speedrun, Y Combinator, Himalayas, We Work Remotely, Remote OK, Dribbble and Hacker News "Who is hiring". You can also follow one company on Greenhouse, Ashby, Lever, SmartRecruiters or Workable, or paste any job link.
+- **Skips reposts.** A role found on several boards is kept once, from the company's own page when possible.
 - **Scores every role, and shows its work.** Role, level, location, pay, visa and freshness checks each show pass, warn or fail and their points.
 - **Catches bad fits early.** A dealbreaker (wrong city, pay below your floor, no sponsorship when you need it) caps the score at 35. Stale posts are flagged, and roles that vanish from their board are marked as taken down.
 - **Optional: Claude reads and drafts.** Add an Anthropic API key to get a written second opinion on a role (it never changes the score) and draft answers: "Why this company", "why this role", a cover note and resume tweaks, written only from what's in your resume, with placeholders where you need to add a real example.
+- **Filters by posting time:** past 12 hours, 24 hours, 3 days, week or month. Boards sync once a day, so press Sync now for the latest before using the shorter ranges.
 - **Tracks your pipeline:** Inbox → Shortlist → Applying → Applied → Interviewing → Passed. In Applying, you open the posting, paste your drafts, and press Submit yourself.
 
 ## Deploy your own (about 5 minutes)
@@ -45,6 +47,21 @@ Any Postgres works: Neon, Supabase, or `docker run -e POSTGRES_PASSWORD=pw -p 54
 Leave `APP_PASSWORD` empty locally to skip the login.
 
 `npm run feeds:test` checks that each feed adapter still matches its board's live API.
+
+## Job boards
+
+The starter list adds every board that covers many companies. They need no token.
+
+- **Greenhouse, Ashby, Lever, Rippling and Gem** have no search across companies, so each reads a list in `src/lib/feeds/`, such as `greenhouse-companies.ts`. Add a line to include another company. Lever asks for a second between requests, so it takes about a minute.
+- **Workable** covers every company that uses it, but allows about one request a minute. Each sync adds up to 20 new roles, so its list grows over time.
+- **SmartRecruiters** covers the past two months from every company that uses it.
+- **Amazon** covers the Design category on amazon.jobs.
+- **a16z** covers the past month of design roles.
+- **a16z speedrun** covers startups in a16z's accelerator and other tech companies.
+- **Himalayas, We Work Remotely, Remote OK and Dribbble** list their newest roles. Their links go to that site's listing, which their terms ask for.
+- **Y Combinator** only gives a rough posting date, such as "2 months ago".
+
+LinkedIn, Indeed, Jobvite, BambooHR and Lenny's Jobs (run by TrueUp) don't allow automated reading, and Workday sites answer it with a CAPTCHA, so they aren't included. Add those jobs yourself with **Add a job**.
 
 ## Following a company
 

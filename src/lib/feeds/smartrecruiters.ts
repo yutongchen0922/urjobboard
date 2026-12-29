@@ -1,4 +1,4 @@
-import { htmlToText, factsFromText, isoDate, workplaceFrom } from "../text";
+import { htmlToText, factsFromText, exactTime, isoDate, workplaceFrom } from "../text";
 import { getJson, type Feed, type FeedJob } from "./types";
 
 type SrPosting = {
@@ -38,6 +38,7 @@ export const smartrecruiters: Feed = {
         url,
         applyUrl: url,
         posted: isoDate(p.releasedDate),
+        postedAt: exactTime(p.releasedDate),
         ...factsFromText(description),
         description,
         via: "SmartRecruiters",

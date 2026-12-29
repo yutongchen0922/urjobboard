@@ -1,4 +1,4 @@
-import { factsFromText, isoDate, workplaceFrom } from "../text";
+import { factsFromText, exactTime, isoDate, workplaceFrom } from "../text";
 import { getJson, type Feed, type FeedJob } from "./types";
 
 type AshbyJob = {
@@ -44,6 +44,7 @@ export function toJob(j: AshbyJob, label: string): FeedJob {
     url: j.jobUrl,
     applyUrl: j.applyUrl || j.jobUrl,
     posted: isoDate(j.publishedAt),
+    postedAt: exactTime(j.publishedAt),
     yearsMin: facts.yearsMin,
     sponsorship: facts.sponsorship,
     salaryMin: salary?.minValue ?? facts.salaryMin,

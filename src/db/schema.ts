@@ -3,7 +3,7 @@ import { pgTable, text, integer, boolean, timestamp, jsonb, serial, index } from
 export const STAGES = ["inbox", "shortlist", "applying", "applied", "interview", "passed"] as const;
 export type Stage = (typeof STAGES)[number];
 
-export const FEED_KINDS = ["greenhouse", "ashby", "lever", "smartrecruiters", "workable", "hn"] as const;
+export const FEED_KINDS = ["greenhouse", "ashby", "lever", "smartrecruiters", "workable", "hn", "greenhouse-all", "ashby-all", "lever-all", "gem", "rippling", "amazon", "workable-all", "smartrecruiters-all", "a16z", "speedrun", "ycombinator", "himalayas", "weworkremotely", "remoteok", "dribbble"] as const;
 export type FeedKind = (typeof FEED_KINDS)[number];
 
 /** One row, id = 1. The person whose board this is. */
@@ -66,6 +66,7 @@ export const jobs = pgTable(
     url: text("url").notNull().default(""),
     applyUrl: text("apply_url").notNull().default(""),
     posted: text("posted"), // YYYY-MM-DD
+    postedAt: timestamp("posted_at", { withTimezone: true }), // the exact time, when the board gives one
     salaryMin: integer("salary_min"),
     salaryMax: integer("salary_max"),
     yearsMin: integer("years_min"),

@@ -84,8 +84,18 @@ function inList(location: string, list: string, p: ScoreProfile): boolean {
 }
 
 /** Design work that isn't product, brand or interface design: chips, buildings, objects, pay plans, courses. */
-const OTHER_DISCIPLINE =
-  /\b(?:chip|silicon|asic|fpga|vlsi|rtl|pcb|ic|rf|analog|circuit|hardware|mechanical|electrical|structural|civil|physical|industrial|manufacturing|interior|landscape|lighting|kitchen|fashion|apparel|garment|textile|footwear|jewelry|floral|instructional|curriculum|(?<!machine )learning|incentive|compensation|benefits|organization|organizational|org)(?: (?!product|ux|ui|visual|brand|web|interaction|content)\w+)? design(?:ers?)?\b|\bdesign (?:verification|quality|release)\b/;
+const OTHER_DISCIPLINE = new RegExp(
+  [
+    // The field comes first, with up to three words between: "Wire Harness Design Engineer", "IC Package Layout Design".
+    String.raw`\b(?:chip|silicon|asic|fpga|vlsi|rtl|pcb|ic|rf|microwave|analog|circuit|electronics?|hardware|mechanical|electrical|motor|harness|tooling|test|structur(?:al|es)|civil|physical|industrial|manufacturing|marine|piping|plant|utility|ict|interior|landscape|lighting|kitchen|fashion|apparel|eyewear|garment|textile|footwear|jewelry|floral|instructional|curriculum|(?<!machine )learning|incentive|compensation|benefits|building|store|architect(?:ure|ural)?|roadway|highway|rail|warehouse|facilit(?:y|ies)|data ?cent(?:er|re)|dc|food service|restaurant|cad|layout|lens|optical|optics|antenna|satellite|spacecraft|mission|solar|battery|bms|emc|avionics|powertrain|engine|propulsion|thermal|chassis|vehicle|body|rack|cable|signalling|signaling|transmission|logic|rfic|gan|controls?|organi[sz]ation(?:al)?|org)(?: (?!product|ux|ui|visual|brand|web|interaction|content|graphic|motion)\w+){0,3} design(?:ers?)?\b`,
+    // Or after: "Design Engineer, Electrical & Mechanical".
+    String.raw`\bdesign engineer (?:electrical|mechanical|connector)\b|\bdesign (?:verification|quality|release|for test)\b`,
+    // These build physical products.
+    String.raw`\b(?:product|innovation(?: and)?|solutions?|tool|core|reliability|validation) design engineer\b|\bdesign (?:reliability|validation) engineer\b`,
+    // Jobs that work with designers.
+    String.raw`\b(?:recruiter|talent|program manager|product management|advocates?)\b`,
+  ].join("|"),
+);
 const otherDiscipline = (s: string) => OTHER_DISCIPLINE.test(normalize(s));
 
 /** Seniority can sit anywhere in a title, so it isn't part of the phrase that has to match. */
@@ -111,6 +121,12 @@ export function titleMatches(title: string, roles: string): boolean {
     return words.filter((w) => RANK.test(w)).every((w) => new RegExp(`\\b${w}\\b`).test(whole)) && readings.some((t) => re.test(t));
   });
 }
+
+const DIGITAL = /\b(?:product|ux|ui|user|interaction|visual|brand|web|graphic|motion|content|creative|marketing|growth|frontend|systems?)\b/;
+const WORKSHOP = /\b(?:solidworks|autocad|catia|creo|ansys|altium|cadence virtuoso|(?:system)?verilog|vhdl|gd&t|finite element|fea|cfd|schematics?|pcbs?|revit|hvac|civil 3d|tolerance analysis|mechanical engineering|electrical engineering|civil engineering|machining|injection mou?lding|semiconductors?|building codes?|construction documents?)\b/g;
+/** "Design Engineer" and "Designer" mean something else at a hardware or construction company. The tools in the description tell them apart. */
+export const isPhysicalDesign = (title: string, description: string) =>
+  otherDiscipline(title) || (!DIGITAL.test(normalize(title)) && new Set(description.toLowerCase().match(WORKSHOP)).size >= 2);
 
 /** A looser net for sync: any design-practitioner title, so "Staff Product Designer" or "UI Designer" are kept too. */
 export const looksLikeDesignRole = (title: string) =>
@@ -208,4 +224,6 @@ export function fit(j: ScoreJob, p: ScoreProfile, now = new Date()): Fit {
   return { checks: c, score, verdict, tone, dealbreaker };
 }
 
-export const dedupeKey = (j: { company: string; title: string }) => `${normalize(j.company)}|${normalize(j.title)}`;
+/** "Anduril Industries" and "Anduril" are the same company. */
+const companyKey = (s: string) => normalize(s).replace(/( (?:inc|llc|ltd|corp|industries|technologies))+$/, "");
+export const dedupeKey = (j: { company: string; title: string }) => `${companyKey(j.company)}|${normalize(j.title)}`;

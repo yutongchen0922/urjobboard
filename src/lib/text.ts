@@ -66,6 +66,13 @@ export const isoDate = (v: string | number | null | undefined): string | null =>
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 };
 
+/** The exact moment a role was posted, or null when the board only gives a date (which some send as midnight UTC). */
+export const exactTime = (v: string | number | null | undefined): Date | null => {
+  if (v == null || (typeof v === "string" && !/T\d{2}:\d{2}/.test(v))) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) || d.getTime() % 86_400_000 === 0 ? null : d;
+};
+
 export function workplaceFrom(...hints: (string | boolean | null | undefined)[]): "remote" | "hybrid" | "onsite" | "" {
   const s = hints.map((h) => (h === true ? "remote" : h || "")).join(" ").toLowerCase();
   if (/hybrid/.test(s)) return "hybrid";

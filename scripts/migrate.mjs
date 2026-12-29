@@ -1,8 +1,11 @@
 // Applies the SQL migrations in ./drizzle. Runs before every Vercel build (see "vercel-build").
-import "dotenv/config";
+import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+
+// Locally the settings are in .env.local, as in the README. On Vercel they are already set.
+config({ path: [".env.local", ".env"], quiet: true });
 
 const url = process.env.DATABASE_URL;
 if (!url) {

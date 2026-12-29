@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Stage } from "@/db/schema";
 import { payText, type Fit } from "@/lib/score";
@@ -20,6 +20,15 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
   const [notes, setNotes] = useState(job.notes);
   const [armed, setArmed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [description, setDescription] = useState<string | null>(null);
+  useEffect(() => {
+    let open = true;
+    fetch(`/api/description?id=${encodeURIComponent(job.id)}`)
+      .then((r) => (r.ok ? (r.json() as Promise<{ description: string }>) : Promise.reject(new Error(String(r.status)))))
+      .then((d) => d.description, () => "Couldn't load the description. Open the posting to read it.")
+      .then((text) => open && setDescription(text));
+    return () => { open = false; };
+  }, [job.id]);
   const url = safe(job.applyUrl || job.url);
   const a = job.ai, d = job.drafts;
 
@@ -139,9 +148,9 @@ export function JobDetail({ job, fit, aiReady, hasResume, onBack, onPatch, onRem
         <button className="btn btn-dark btn-sm mt-4" disabled={busy || !aiReady} onClick={() => act(`Drafting answers for ${job.company}…`, () => draft(job.id), "Drafts ready.")}>{d ? "Redraft" : "Draft answers for this role"}</button>
       </Section>
 
-      {job.description && (
+      {description !== "" && (
         <Section title="From the posting">
-          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-[14px] text-mute">{job.description}</p>
+          <p className="max-h-72 overflow-y-auto whitespace-pre-wrap text-[14px] text-mute">{description ?? "Loading…"}</p>
         </Section>
       )}
 

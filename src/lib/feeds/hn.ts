@@ -1,4 +1,4 @@
-import { htmlToText, factsFromText, isoDate, workplaceFrom } from "../text";
+import { htmlToText, factsFromText, exactTime, isoDate, workplaceFrom } from "../text";
 import { regionsIn } from "../places";
 import { looksLikeDesignRole } from "../score";
 import { getJson, type Feed, type FeedJob } from "./types";
@@ -26,7 +26,8 @@ const rolesIn = (part: string) =>
 export const hn: Feed = {
   kind: "hn",
   name: "Hacker News: Who is hiring",
-  hint: "No token needed. Reads this month's thread.",
+  many: true,
+  hint: "This month's hiring thread, mostly startups",
   async list(_token, _label, ctx) {
     const search = await getJson<{ hits: Hit[] }>(ctx.fetch, "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=10");
     const story = search.hits.find((h) => /who is hiring/i.test(h.title));
@@ -54,6 +55,7 @@ export const hn: Feed = {
         url: `https://news.ycombinator.com/item?id=${c.id}`,
         applyUrl: `https://news.ycombinator.com/item?id=${c.id}`,
         posted: isoDate(c.created_at),
+        postedAt: exactTime(c.created_at),
         ...factsFromText(text),
         description: text.slice(0, 6000),
         via: "Hacker News",

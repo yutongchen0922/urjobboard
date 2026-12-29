@@ -1,4 +1,4 @@
-import { htmlToText, factsFromText, isoDate, workplaceFrom } from "../text";
+import { htmlToText, factsFromText, exactTime, isoDate, workplaceFrom } from "../text";
 import { getJson, type Feed, type FeedJob } from "./types";
 
 type WkJob = {
@@ -46,6 +46,7 @@ export const workable: Feed = {
         url,
         applyUrl: url,
         posted: isoDate(j.published),
+        postedAt: exactTime(j.published),
         ...factsFromText(description),
         description,
         via: "Workable",

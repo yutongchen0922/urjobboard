@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { Stage } from "@/db/schema";
 import { dedupeKey, fit, payText } from "@/lib/score";
-import { STAGE_LABELS, type BoardJob, type BoardProfile } from "./shared";
+import { POSTED_WITHIN, postedWithin, STAGE_LABELS, type BoardJob, type BoardProfile, type Within } from "./shared";
 import { scoreNew, syncNow } from "@/app/actions";
 import { Score } from "./Score";
 import { JobDetail } from "./JobDetail";
@@ -23,6 +23,7 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
   const [sel, setSel] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [hideWeak, setHideWeak] = useState(false);
+  const [within, setWithin] = useState<Within>("any");
   const [sort, setSort] = useState<Sort>("fit");
   const [adding, setAdding] = useState(false);
   const [status, setStatus] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -43,14 +44,15 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
     const list = jobs
       .filter((j) => j.stage === tab)
       .filter((j) => !needle || `${j.company} ${j.title} ${j.location}`.toLowerCase().includes(needle))
-      .filter((j) => !hideWeak || ["strong", "ok"].includes(fits.get(j.id)!.tone));
+      .filter((j) => !hideWeak || ["strong", "ok"].includes(fits.get(j.id)!.tone))
+      .filter((j) => postedWithin(j, within));
     const by: Record<Sort, (a: BoardJob, b: BoardJob) => number> = {
       fit: (a, b) => fits.get(b.id)!.score - fits.get(a.id)!.score,
-      new: (a, b) => String(b.posted ?? b.createdAt).localeCompare(String(a.posted ?? a.createdAt)),
+      new: (a, b) => String(b.postedAt ?? b.posted ?? b.createdAt).localeCompare(String(a.postedAt ?? a.posted ?? a.createdAt)),
       pay: (a, b) => (b.salaryMax ?? 0) - (a.salaryMax ?? 0),
     };
     return list.sort(by[sort]);
-  }, [jobs, tab, q, hideWeak, sort, fits]);
+  }, [jobs, tab, q, hideWeak, within, sort, fits]);
 
   const selected = jobs.find((j) => j.id === sel) ?? null;
   const patch = (id: string, p: Partial<BoardJob>) => setJobs((all) => all.map((j) => (j.id === id ? { ...j, ...p } : j)));
@@ -119,6 +121,10 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
         <label className="flex h-11 items-center gap-2 text-[14px] text-mute">
           <input type="checkbox" className="h-4 w-4 accent-black" checked={hideWeak} onChange={(e) => setHideWeak(e.target.checked)} /> Hide weak fits
         </label>
+        <select className="field w-auto pr-8 text-[14px]" value={within} onChange={(e) => setWithin(e.target.value as Within)} aria-label="Posted">
+          <option value="any">Posted any time</option>
+          {POSTED_WITHIN.map(([v, , label]) => <option key={v} value={v}>{label}</option>)}
+        </select>
         <select className="field w-auto pr-8 text-[14px]" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
           <option value="fit">Best fit first</option>
           <option value="new">Newest first</option>
@@ -130,7 +136,7 @@ export function Board({ jobs: initial, profile, sourceCount, lastSync, aiReady }
         <ol className="grid content-start gap-2" aria-label="Roles">
           {rows.length === 0 && (
             <li className="rounded-[8px] bg-panel px-6 py-12 text-center text-mute">
-              {jobs.length ? (q || hideWeak ? "Nothing matches these filters." : "Nothing in this stage yet.") : "Your board is empty. Add boards on the Sources page, then Sync now."}
+              {jobs.length ? (q || hideWeak || within !== "any" ? "Nothing matches these filters." : "Nothing in this stage yet.") : "Your board is empty. Add boards on the Sources page, then Sync now."}
             </li>
           )}
           {rows.map((j) => {

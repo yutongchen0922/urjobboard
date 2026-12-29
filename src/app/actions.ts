@@ -215,9 +215,12 @@ export async function addSource(kind: FeedKind, token: string, label: string): P
   try {
     await guard();
     if (!FEED_KINDS.includes(kind)) throw new Error("Unknown board type.");
-    const t = token.trim().replace(/^https?:\/\/[^/]+\//, "").split(/[/?#]/)[0];
-    if (!t && kind !== "hn") throw new Error(`Add the board's token. ${FEEDS[kind].hint}.`);
-    const [s] = await db.insert(schema.sources).values({ kind, token: t || "whoishiring", label: label.trim() || t || FEEDS[kind].name }).returning();
+    const many = FEEDS[kind].many;
+    const t = many ? (kind === "hn" ? "whoishiring" : "all") : token.trim().replace(/^https?:\/\/[^/]+\//, "").split(/[/?#]/)[0];
+    if (!t) throw new Error(`Add the board's token. ${FEEDS[kind].hint}.`);
+    const [dup] = await db.select().from(schema.sources).where(and(eq(schema.sources.kind, kind), eq(schema.sources.token, t)));
+    if (dup) throw new Error(`You already follow ${dup.label}.`);
+    const [s] = await db.insert(schema.sources).values({ kind, token: t, label: many ? FEEDS[kind].name : label.trim() || t }).returning();
     const r = await syncSource(s, await getProfile());
     revalidatePath("/sources");
     revalidatePath("/");
